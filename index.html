@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MPI Geografi XI: Mitigasi dan Adaptasi Kebencanaan</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a2540}
+body{font-family:system-ui,-apple-system,sans-serif;color:#102a43;font-size:17px;line-height:1.4}
+#app{position:absolute;left:50%;top:50%;width:1280px;height:720px;background:#eef3f8;display:flex;flex-direction:column}
+header,footer{display:flex;align-items:center;gap:18px;padding:0 24px;background:#0a2540;color:#fff;flex:none}
+header{height:76px}footer{height:72px}
+header h1{font-size:23px;flex:1}
+.bar{width:220px;height:12px;background:#fff;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:#f59f00}
+footer p{flex:1;text-align:center;font-size:16px}
+main{flex:1;min-height:0;padding:18px 24px;overflow:auto}
+button{font:inherit;min-height:46px;padding:8px 16px;border:2px solid #0a2540;border-radius:10px;background:#fff;color:#102a43;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #e8590c}
+button:disabled{opacity:.45;cursor:default}
+.main,button.sel{background:#f59f00;border-color:#8a5700;font-weight:700;color:#000}
+button.ok{background:#c3fae8;border-color:#087f5b;opacity:1}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;height:100%}
+.box{background:#fff;border-radius:14px;padding:16px 18px;border:1px solid #bcccdc;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:10px}
+h2{font-size:21px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.item{border-bottom:1px solid #d9e2ec;padding-bottom:8px}
+.fb{border-radius:10px;padding:10px 14px;border:2px solid #9fb3c8}
+.fb.ok{background:#e6fcf5;border-color:#087f5b}.fb.no{background:#fff0f0;border-color:#c92a2a}
+.cover{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}
+.cover h1{font-size:50px;max-width:900px;line-height:1.15}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:18px;height:100%}
+.menu button{font-size:26px;text-align:left;padding:24px;border-radius:16px}.menu small{display:block;font-size:17px;margin-top:8px}
+.formula{display:flex;gap:8px;align-items:center;justify-content:center;font-size:26px;font-weight:700}
+.map{position:relative;height:250px;flex:none;background:#a5d8ff;border-radius:12px}
+.map button{position:absolute;background:#d8f5a2;font-size:14px;padding:4px 8px}
+.flow{display:flex;gap:6px;align-items:stretch;text-align:center}.flow div{flex:1;background:#dbe4ff;border-radius:10px;padding:10px;font-size:15px}
+textarea{font:inherit;width:100%;border:2px solid #0a2540;border-radius:10px;padding:10px}
+.ol{display:flex;gap:8px;align-items:center}.ol span{flex:1;background:#f0f4f8;border-radius:8px;padding:6px 10px}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1 id="title"></h1><span id="pct"></span><div class="bar"><i id="pbar"></i></div><button id="home">Menu Utama</button></header>
+<main id="m"></main>
+<footer><button id="prev">◀ Kembali</button><p id="hint"></p><button id="next" class="main">Lanjut ▶</button></footer>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var SUB=["Konsep risiko bencana","Jenis dan sebaran ancaman","Strategi mitigasi","Bentuk adaptasi","Kelembagaan dan teknologi"];
+var cur=0,S={done:{},solved:{},err:{},rate:{},note:"",order:[2,0,3,1,4],pick:{}};
+/* Aktivitas pilihan: [pertanyaan, opsi, indeks benar, alasan] */
+var A={
+s1:[["Sekolah rutin berlatih evakuasi. Komponen yang meningkat adalah …",["Ancaman","Kerentanan","Kapasitas"],2,"Latihan menambah kemampuan menghadapi bencana, sehingga kapasitas naik dan risiko turun."],["Banyak rumah tidak tahan gempa di dekat sesar. Ini menunjukkan …",["Kerentanan tinggi","Kapasitas tinggi","Ancaman rendah"],0,"Bangunan lemah membuat penduduk mudah terdampak: itulah kerentanan fisik."]],
+s2:[["Gempa bumi dapat diprediksi tanggal dan jamnya.",["Benar","Salah"],1,"Lokasi rawan dapat dipetakan, tetapi waktu kejadian gempa belum dapat diprediksi."],["Banjir, kekeringan, dan longsor akibat hujan ekstrem berkaitan dengan hidrometeorologi.",["Benar","Salah"],0,"Ketiganya dipengaruhi cuaca dan iklim, walau longsor juga dipengaruhi lereng dan tanah."],["Menurut UU 24/2007, wabah penyakit termasuk bencana alam.",["Benar","Salah"],1,"Epidemi dan wabah digolongkan sebagai bencana nonalam."]],
+s3:[["Membangun tanggul sungai",["Struktural","Non-struktural"],0,"Berupa bangunan fisik penahan air."],["Menyusun peta rawan dan tata ruang",["Struktural","Non-struktural"],1,"Berupa kebijakan dan perencanaan, bukan konstruksi."],["Membangun rumah tahan gempa",["Struktural","Non-struktural"],0,"Rekayasa fisik pada bangunan."],["Sosialisasi dan simulasi evakuasi",["Struktural","Non-struktural"],1,"Meningkatkan pengetahuan dan kesiapan warga."]],
+l1:[["Desa di kaki bukit: lereng curam, hujan lebat, pohon ditebang, muncul retakan tanah. Tindakan paling tepat?",["Menunggu sampai longsor kecil terjadi","Mengungsikan warga di zona retakan, melapor ke BPBD, lalu memperbaiki drainase dan vegetasi","Menyiram retakan agar tanah padat"],1,"Retakan adalah tanda bahaya. Keselamatan didahulukan, disusul pengurangan penyebab. Menambah air justru memperparah."]],
+l2:[["Kamu di pantai dan merasakan gempa kuat yang lama. Sirene belum berbunyi. Apa yang kamu lakukan?",["Menunggu pengumuman resmi","Melihat apakah air laut surut","Segera menjauhi pantai menuju tempat tinggi"],2,"Gempa kuat atau lama di pantai adalah peringatan alami. Jangan menunggu sirene atau air surut."]],
+l3:[["Desa pesisir sering terkena rob. Paket mana yang menggabungkan mitigasi dan adaptasi?",["Tanam mangrove, rumah panggung, dan sistem peringatan warga","Hanya membagikan bantuan setiap rob","Menimbun seluruh mangrove untuk permukiman"],0,"Mangrove mengurangi energi gelombang, rumah panggung adalah penyesuaian, dan peringatan menaikkan kapasitas."]]};
+var MATCH=[["Petani menghadapi kemarau panjang","Menanam varietas tahan kering","Jenis tanaman disesuaikan dengan ketersediaan air."],["Warga di daerah banjir","Membangun rumah panggung","Lantai ditinggikan di atas genangan."],["Kota dengan panas ekstrem","Menambah ruang terbuka hijau","Vegetasi membantu menurunkan suhu."],["Pulau kecil krisis air bersih","Memanen air hujan","Air disimpan untuk musim kering."]];
+var INST=[["BNPB / BPBD","Koordinasi penanggulangan bencana","BNPB bertugas di tingkat nasional, BPBD di daerah."],["BMKG","Informasi cuaca, gempa, dan peringatan tsunami","BMKG mengelola InaTEWS."],["PVMBG","Pemantauan gunung api dan gerakan tanah","PVMBG di bawah Badan Geologi; data tampil di MAGMA Indonesia."],["Basarnas","Pencarian dan pertolongan","Basarnas memimpin operasi SAR."]];
+var STEPS=["Kenali ancaman dan petakan titik rawan di sekolah","Tentukan jalur evakuasi dan titik kumpul","Bagi peran dan siapkan tas siaga","Lakukan simulasi evakuasi","Evaluasi hasil simulasi dan perbaiki rencana"];
+var P=[{t:"Sampul",h:"Ketuk tombol untuk memulai."},{t:"Menu Pembelajaran",h:"Pilih salah satu kartu."},{t:"Tujuan Pembelajaran",h:"Baca capaian dan alur, lalu Lanjut.",k:"tp"}];
+SUB.forEach(function(n,i){P.push({t:"Materi "+(i+1)+": "+n,h:"Jelajahi materi, jawab aktivitas sampai benar, lalu Lanjut.",k:"s"+(i+1),sub:i})});
+[["l1",0],["l2",1],["l3",2],["l4",4]].forEach(function(x,i){P.push({t:"Latihan Soal "+(i+1)+" dari 4",h:"Analisis kasusnya. Jawaban belum tepat boleh dicoba lagi.",k:x[0],sub:x[1]})});
+P.push({t:"Refleksi Pembelajaran",h:"Nilai pemahamanmu pada tiap submateri.",k:"rf"});
+function el(p,tag,cls,html,fn){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;if(fn)e.onclick=fn;p.appendChild(e);return e}
+function go(i){cur=i;render();$("#m").scrollTop=0}
+var KEYS=["tp","s1","s2","s3","s4","s5","l1","l2","l3","l4","rf"];
+function complete(k){S.done[k]=true;progress();$("#next").disabled=cur==P.length-1}
+function progress(){var p=Math.round(KEYS.filter(function(k){return S.done[k]}).length/KEYS.length*100);$("#pct").textContent="Progres "+p+"%";$("#pbar").style.width=p+"%"}
+var ORDER=[2,0,3,1];
+function show(f,ok,txt,sub){f.className="fb "+(ok?"ok":"no");f.innerHTML="<b>"+(ok?"✅ Tepat. ":"❌ Belum tepat. ")+"</b>"+txt+" ";if(!ok&&sub!=null&&P[cur].k.charAt(0)=="l")el(f,"button","","Tinjau Submateri "+(sub+1),function(){go(3+sub)})}
+function solved(k){return S.solved[k]||(S.solved[k]={})}
+/* Aktivitas: pilihan, klasifikasi, benar/salah, studi kasus */
+function choose(box,k){var sub=P[cur].sub,done=solved(k),f;
+ A[k].forEach(function(q,i){var d=el(box,"div","item","<p><b>"+q[0]+"</b></p>"),r=el(d,"div","row");
+  q[1].forEach(function(o,j){var b=el(r,"button",done[i]&&j==q[2]?"ok":"",o,function(){
+   if(j==q[2]){done[i]=true;b.className="ok";show(f,true,q[3]);if(Object.keys(done).length==A[k].length)complete(k)}
+   else{S.err[sub]=(S.err[sub]||0)+1;show(f,false,"Cermati kembali konsep pada “"+SUB[sub]+"”, lalu pilih lagi.",sub)}})})});
+ f=el(box,"div","fb","Umpan balik akan muncul di sini.")}
+/* Aktivitas: menjodohkan */
+function match(box,k,data){var sub=P[cur].sub,done=solved(k),sel=null,L=[],f;
+ el(box,"p","","Ketuk satu kartu di kiri, lalu pasangannya di kanan.");
+ var g=el(box,"div","");g.style.cssText="display:grid;grid-template-columns:1fr 1.3fr;gap:8px";
+ var order=ORDER;
+ data.forEach(function(d,i){var j=order[i];
+  L[i]=el(g,"button",done[i]?"ok":"",d[0],function(){if(done[i])return;L.forEach(function(b,n){if(!done[n])b.className=""});sel=i;this.className="sel"});
+  el(g,"button",done[j]?"ok":"",data[j][1],function(){if(done[j])return;if(sel==null){f.textContent="Pilih kartu kiri dulu.";return}
+   if(sel==j){done[j]=true;this.className=L[j].className="ok";sel=null;show(f,true,data[j][2]);if(Object.keys(done).length==data.length)complete(k)}
+   else{S.err[sub]=(S.err[sub]||0)+1;show(f,false,"Pikirkan fungsi atau kondisi pada “"+data[sel][0]+"”.")}})});
+ f=el(box,"div","fb","Pasangkan semua kartu.")}
+/* Aktivitas: mengurutkan */
+function sorter(box){el(box,"p","","<b>Kamu ketua tim siaga sekolah. Susun rencana aksi dengan tombol ▲ ▼, lalu periksa.</b>");var list=el(box,"div",""),f;
+ function draw(){list.innerHTML="";S.order.forEach(function(v,i){var r=el(list,"div","ol item");el(r,"span","",(i+1)+". "+STEPS[v]);[-1,1].forEach(function(d){var b=el(r,"button","",d<0?"▲":"▼",function(){var t=S.order[i+d];S.order[i+d]=v;S.order[i]=t;f.className="fb";f.textContent="Urutan berubah. Periksa kembali.";draw()});b.disabled=i+d<0||i+d>4;b.setAttribute("aria-label",d<0?"Naikkan":"Turunkan")})})}
+ draw();el(box,"button","main","Periksa urutan",function(){var w=0;while(w<5&&S.order[w]==w)w++;
+  if(w==5){complete("l4");show(f,true,"Aksi siaga dimulai dari mengenali risiko, merencanakan, menyiapkan, melatih, lalu mengevaluasi.")}
+  else{S.err[4]=(S.err[4]||0)+1;show(f,false,"Periksa posisi ke-"+(w+1)+". Tanyakan: apa yang harus sudah ada sebelum langkah itu bisa dilakukan?",4)}});
+ f=el(box,"div","fb","Belum diperiksa.")}
+function explore(box,items,wrap){var out,w=el(box,"div",wrap||"row");items.forEach(function(x){var b=el(w,"button","",x[0],function(){out.className="fb ok";out.innerHTML="<b>"+x[0]+":</b> "+x[1]});if(x[2])b.style.cssText=x[2]});out=el(box,"div","fb","👆 Ketuk bagian di atas untuk menjelajah.")}
+var MAT=[
+function(b){el(b,"p","","<b>Bencana</b> adalah peristiwa yang mengancam dan mengganggu kehidupan hingga menimbulkan korban atau kerugian (UU 24/2007). <b>Risiko</b> adalah potensi kerugiannya.");el(b,"div","formula","R = H × V ÷ C");explore(b,[["H (Ancaman)","Kejadian yang berpotensi merusak, misalnya gempa atau banjir."],["V (Kerentanan)","Kondisi fisik, sosial, ekonomi, dan lingkungan yang membuat mudah terdampak."],["C (Kapasitas)","Pengetahuan, sumber daya, dan kesiapan untuk menghadapi bencana."],["R (Risiko)","Naik bila H dan V besar, turun bila C diperkuat."]])},
+function(b){el(b,"p","","Indonesia berada di pertemuan lempeng Eurasia, Indo-Australia, dan Pasifik serta di Cincin Api. Jenis bencana: <b>alam, nonalam, sosial</b>. Denah skematis:");explore(b,[["Sumatra","Gempa dan tsunami (megathrust, Sesar Sumatra), gunung api, karhutla gambut.","left:4%;top:25%"],["Kalimantan","Banjir dan kebakaran hutan serta lahan.","left:31%;top:15%"],["Jawa","Gempa, gunung api, banjir, longsor; penduduk padat menambah kerentanan.","left:27%;top:66%"],["Sulawesi","Gempa (Sesar Palu-Koro), tsunami, likuefaksi.","left:53%;top:35%"],["Bali–Nusa Tenggara","Gempa, gunung api, kekeringan.","left:47%;top:80%"],["Maluku–Papua","Gempa, tsunami, dan longsor.","left:73%;top:50%"]],"map")},
+function(b){el(b,"p","","<b>Mitigasi</b> adalah upaya mengurangi risiko, lewat pembangunan fisik maupun penyadaran dan peningkatan kemampuan.");explore(b,[["🧱 Struktural","Konstruksi dan rekayasa: tanggul, bendungan, sabo dam, bangunan tahan gempa, tempat evakuasi vertikal."],["📚 Non-struktural","Peraturan, tata ruang, peta risiko, pendidikan, simulasi, asuransi."]]);el(b,"div","flow","<div><b>Sebelum</b><br>mitigasi, kesiapsiagaan</div><div><b>Saat</b><br>tanggap darurat</div><div><b>Sesudah</b><br>rehabilitasi, rekonstruksi</div>")},
+function(b){el(b,"p","","<b>Adaptasi</b> adalah penyesuaian cara hidup dan lingkungan terhadap ancaman yang ada atau berubah. Mitigasi bencana menekan risiko; adaptasi membantu hidup lebih aman bersama kondisi itu. Keduanya saling melengkapi.");explore(b,[["Fisik","Rumah panggung, rumah adat tahan gempa."],["Sosial","Gotong royong, sistem ronda dan peringatan warga."],["Ekonomi","Diversifikasi mata pencaharian, tabungan darurat."],["Budaya","Kearifan lokal, misalnya kisah smong di Simeulue sebagai pengingat tsunami."]])},
+function(b){el(b,"p","","Pengurangan risiko memerlukan kerja sama lembaga, teknologi, dan masyarakat.");el(b,"div","flow","<div>Sensor mendeteksi</div><div>Lembaga menganalisis</div><div>Peringatan disebarkan</div><div>Warga bertindak</div>");explore(b,[["InaRISK","Informasi kajian risiko wilayah dari BNPB."],["InaTEWS","Sistem peringatan dini tsunami oleh BMKG."],["MAGMA Indonesia","Informasi aktivitas gunung api dan gerakan tanah."],["Status gunung api","Normal, Waspada, Siaga, Awas."]])}];
+function render(){var p=P[cur],m=$("#m");m.innerHTML="";
+ $("#title").textContent=cur?p.t:"Materi Pembelajaran Interaktif";$("#hint").textContent=p.h;
+ $("#prev").disabled=!cur;$("#home").disabled=!cur;
+ if(cur==0){var c=el(m,"div","cover");el(c,"div","","<span style='font-size:64px'>🌋 🌊 ⛑️</span>");el(c,"h1","","Mitigasi dan Adaptasi Kebencanaan");el(c,"p","","Mata Pelajaran: Geografi<br>Fase F / Kelas XI<br>Pengembang: <b>IIS SETYAWATI, S.Pd</b>");el(c,"button","main","Mulai Pembelajaran",function(){go(1)})}
+ else if(cur==1){var g=el(m,"div","menu"),ns=KEYS.slice(1,6).filter(function(k){return S.done[k]}).length,nl=KEYS.slice(6,10).filter(function(k){return S.done[k]}).length;
+  [["🎯 Tujuan Pembelajaran",S.done.tp?"✅ Sudah dibaca":"Belum dibaca",2],["📘 Materi Lengkap",ns+" dari 5 submateri selesai",3],["📝 Latihan Soal",nl+" dari 4 soal selesai",8],["💭 Refleksi Pembelajaran",S.done.rf?"✅ Sudah diisi":"Belum diisi",12]].forEach(function(x){el(g,"button","",x[0]+"<small>"+x[1]+"</small>",function(){go(x[2])})})}
+ else if(p.k=="tp"){var t=el(m,"div","cols"),l=el(t,"div","box"),r=el(t,"div","box");el(l,"h2","","Setelah belajar, kamu mampu");el(l,"p","","Menerapkan konsep risiko untuk menganalisis kasus dan <b>menyusun serta mempraktikkan rencana aksi mitigasi dan adaptasi</b> di lingkunganmu.<br><br>Fokus: keterampilan dan aksi nyata.");el(r,"h2","","Peta alur eksplorasi");SUB.concat(["Latihan studi kasus","Refleksi dan aksi nyata"]).forEach(function(n,i){el(r,"div","item",(i+1)+". "+n)});complete("tp")}
+ else if(p.k.charAt(0)=="s"){var s=el(m,"div","cols"),a=el(s,"div","box"),z=el(s,"div","box");MAT[p.sub](a);el(z,"h2","","Cek pemahaman");if(p.k=="s4")match(z,"s4",MATCH);else if(p.k=="s5")match(z,"s5",INST);else choose(z,p.k)}
+ else if(p.k.charAt(0)=="l"){var q=el(m,"div","box");q.style.cssText="height:100%;max-width:1000px;margin:auto";if(p.k=="l4")sorter(q);else choose(q,p.k)}
+ else reflect(m);
+ $("#next").disabled=cur==P.length-1||(!!p.k&&!S.done[p.k]);progress()}
+function reflect(m){var c=el(m,"div","cols"),a=el(c,"div","box"),b=el(c,"div","box"),rec;
+ el(a,"h2","","Seberapa paham kamu?");
+ SUB.forEach(function(n,i){var d=el(a,"div","item ol","<span>"+(i+1)+". "+n+"</span>"),bs=["Sudah Paham","Perlu Diulang"].map(function(t,j){return el(d,"button",S.rate[i]===j?"sel":"",t,function(){S.rate[i]=j;bs.forEach(function(x,y){x.className=y==j?"sel":""});update()})})});
+ el(b,"h2","","Catatan dan aksi nyataku");var t=el(b,"textarea","");t.rows=3;t.value=S.note;t.placeholder="Hal yang kupelajari, dan satu aksi yang akan kulakukan minggu ini …";t.setAttribute("aria-label","Catatan refleksi");t.oninput=function(){S.note=this.value};
+ el(b,"p","","Catatan hanya tersimpan selama halaman ini terbuka. Salin ke buku bila diperlukan.");rec=el(b,"div","");
+ function update(){rec.innerHTML="";var n=Object.keys(S.rate).length;if(n==5)complete("rf");el(rec,"h2","","Rekomendasi belajar");var ada=false;
+  SUB.forEach(function(s,i){if(S.rate[i]===1||(S.err[i]||0)>=2){ada=true;var x=el(rec,"button","","↺ Ulangi "+(i+1)+": "+s+(S.rate[i]===1?"":" (beberapa jawaban belum tepat)"),function(){go(3+i)});x.style.margin="0 0 6px"}});
+  if(!ada)el(rec,"p","",n==5?"Kamu siap mempraktikkan rencana aksimu bersama teman dan keluarga.":"Nilai kelima submateri untuk melengkapi refleksi.")}
+ update()}
+$("#home").onclick=function(){go(1)};$("#prev").onclick=function(){go(cur-1)};$("#next").onclick=function(){go(cur+1)};
+function fit(){$("#app").style.transform="translate(-50%,-50%) scale("+Math.min(window.innerWidth/1280,window.innerHeight/720)+")"}
+window.addEventListener("resize",fit);fit();render();
+})();
+</script>
+</body>
+</html>
